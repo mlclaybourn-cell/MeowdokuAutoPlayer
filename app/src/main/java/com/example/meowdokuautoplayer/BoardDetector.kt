@@ -3,7 +3,6 @@ package com.example.meowdokuautoplayer
 
 import android.graphics.Bitmap
 import android.graphics.Color
-import kotlin.math.max
 
 object BoardDetector {
 
@@ -15,189 +14,44 @@ object BoardDetector {
         val rows: Int,
         val columns: Int
     )
+
     fun diagnose(bitmap: Bitmap): String {
-    val hsv = FloatArray(3)
-    var coloredPixels = 0
-    var brightestRow = 0
-    var brightestColumn = 0
-    val rowCounts = IntArray(bitmap.height)
-    val columnCounts = IntArray(bitmap.width)
+        val hsv = FloatArray(3)
+        var coloredPixels = 0
+        val rowCounts = IntArray(bitmap.height)
+        val columnCounts = IntArray(bitmap.width)
 
-    for (y in 0 until bitmap.height step 2) {
-        for (x in 0 until bitmap.width step 2) {
-            Color.colorToHSV(bitmap.getPixel(x, y), hsv)
+        for (y in 0 until bitmap.height step 2) {
+            for (x in 0 until bitmap.width step 2) {
+                Color.colorToHSV(bitmap.getPixel(x, y), hsv)
 
-            if (hsv[1] > 0.10f && hsv[2] > 0.30f) {
-                coloredPixels++
-                rowCounts[y]++
-                columnCounts[x]++
+                if (hsv[1] > 0.10f && hsv[2] > 0.30f) {
+                    coloredPixels++
+                    rowCounts[y]++
+                    columnCounts[x]++
+                }
             }
         }
-    }
 
-    brightestRow = rowCounts.maxOrNull() ?: 0
-    brightestColumn = columnCounts.maxOrNull() ?: 0
-
-    return "Screenshot: ${bitmap.width} x ${bitmap.height}\n" +
-        "Colored pixels sampled: $coloredPixels\n" +
-        "Strongest row: $brightestRow\n" +
-        "Strongest column: $brightestColumn"
+        return "Screenshot: ${bitmap.width} x ${bitmap.height}\n" +
+            "Colored pixels sampled: $coloredPixels\n" +
+            "Strongest row: ${rowCounts.maxOrNull() ?: 0}\n" +
+            "Strongest column: ${columnCounts.maxOrNull() ?: 0}"
     }
 
     fun detect(bitmap: Bitmap): Detection? {
-
         val width = bitmap.width
         val height = bitmap.height
 
-        val searchTop = (height * 0.32f).toInt()
-        val searchBottom = (height * 0.74f).toInt()
-
         if (width < 100 || height < 100) return null
 
-        val hsv = FloatArray(3)
-
-        fun isColored(x: Int, y: Int): Boolean {
-            Color.colorToHSV(bitmap.getPixel(x, y), hsv)
-
-            return hsv[1] > 0.10f && hsv[2] > 0.30f
-        }
-
-        val rowScores = IntArray(height)
-        val columnScores = IntArray(width)
-
-        for (y in searchTop until searchBottom) {
-            for (x in 0 until width) {
-                if (isColored(x, y)) {
-                    rowScores[y]++
-                    columnScores[x]++
-                }
-            }
-        }
-
-        fun findBand(
-            scores: IntArray,
-            threshold: Int,
-            maxGap: Int
-        ): Pair<Int, Int>? {
-
-            var bestStart = -1
-            var bestEnd = -1
-            var bestLength = 0
-
-            var start = -1
-            var lastActive = -1
-
-            for (i in scores.indices) {
-                if (scores[i] >= threshold) {
-                    if (start == -1) start = i
-                    lastActive = i
-                } else if (
-                    start != -1 &&
-                    i - lastActive > maxGap
-                ) {
-                    val length = lastActive - start
-
-                    if (length > bestLength) {
-                        bestLength = length
-                        bestStart = start
-                        bestEnd = lastActive
-                    }
-
-                    start = -1
-                    lastActive = -1
-                }
-            }
-
-            if (start != -1) {
-                val length = lastActive - start
-
-                if (length > bestLength) {
-                    bestStart = start
-                    bestEnd = lastActive
-                }
-            }
-
-            return if (
-                bestStart >= 0 &&
-                bestEnd > bestStart
-            ) {
-                Pair(bestStart, bestEnd)
-            } else {
-                null
-            }
-        }
-
-
-        val left = (width * 0.282f).toInt()
-        val right = (width * 0.718f).toInt()
-        val top = (height * 0.323f).toInt()
-        val bottom = (height * 0.697f).toInt()
-
-        if (right - left < 100 || bottom - top < 100) {
-            return null
-        }
-
-        val bestRow = (top..bottom).maxByOrNull {
-            rowScores[it]
-        } ?: return null
-
-        val bestColumn = (left..right).maxByOrNull {
-            columnScores[it]
-        } ?: return null
-
-        fun countRuns(
-            start: Int,
-            end: Int,
-            active: (Int) -> Boolean
-        ): Int {
-
-            var runs = 0
-            var inside = false
-            var runLength = 0
-            val minimumRun = max(8, (end - start) / 50)
-
-            for (i in start..end) {
-                if (active(i)) {
-                    if (!inside) {
-                        inside = true
-                        runLength = 0
-                    }
-                    runLength++
-                } else if (inside) {
-                    if (runLength >= minimumRun) runs++
-                    inside = false
-                }
-            }
-
-            if (inside && runLength >= minimumRun) {
-                runs++
-            }
-
-            return runs
-        }
-
-        val columns = countRuns(left, right) { x ->
-            isColored(x, bestRow)
-        }
-
-fun detect(bitmap: Bitmap): Detection? {
-    val width = bitmap.width
-    val height = bitmap.height
-
-    if (width < 100 || height < 100) return null
-
-    val left = (width * 0.282f).toInt()
-    val right = (width * 0.718f).toInt()
-    val top = (height * 0.323f).toInt()
-    val bottom = (height * 0.697f).toInt()
-
-    return Detection(
-        left = left,
-        top = top,
-        right = right,
-        bottom = bottom,
-        rows = 0,
-        columns = 0
-    )
-}
+        return Detection(
+            left = (width * 0.282f).toInt(),
+            top = (height * 0.323f).toInt(),
+            right = (width * 0.718f).toInt(),
+            bottom = (height * 0.697f).toInt(),
+            rows = 0,
+            columns = 0
+        )
     }
+}
