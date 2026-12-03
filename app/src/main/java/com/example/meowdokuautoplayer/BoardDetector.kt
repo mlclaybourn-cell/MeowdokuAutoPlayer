@@ -200,3 +200,4 @@ fun detect(bitmap: Bitmap): Detection? {
         columns = 0
     )
 }
+    }
