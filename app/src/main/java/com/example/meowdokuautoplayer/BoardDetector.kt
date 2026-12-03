@@ -49,6 +49,9 @@ object BoardDetector {
         val width = bitmap.width
         val height = bitmap.height
 
+        val searchTop = (height * 0.25f).toInt()
+        val searchBottom = (height * 0.90f).toInt()
+
         if (width < 100 || height < 100) return null
 
         val hsv = FloatArray(3)
@@ -62,7 +65,7 @@ object BoardDetector {
         val rowScores = IntArray(height)
         val columnScores = IntArray(width)
 
-        for (y in 0 until height) {
+        for (y in searchTop until searchBottom) {
             for (x in 0 until width) {
                 if (isColored(x, y)) {
                     rowScores[y]++
