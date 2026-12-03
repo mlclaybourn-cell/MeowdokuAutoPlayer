@@ -46,9 +46,9 @@ object BoardDetector {
         if (width < 100 || height < 100) return null
 
         return Detection(
-            left = (width * 0.230f).toInt(),
-            top = (height * 0.3165f).toInt(),
-            right = (width * 0.770f).toInt(),
+            left = (width * 0.2408f).toInt(),
+            top = (height * 0.335f).toInt(),
+            right = (width * 0.7592f).toInt(),
             bottom = (height * 0.778f).toInt(),
             rows = 0,
             columns = 0
