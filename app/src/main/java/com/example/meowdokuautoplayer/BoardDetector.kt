@@ -49,8 +49,8 @@ object BoardDetector {
         val width = bitmap.width
         val height = bitmap.height
 
-        val searchTop = (height * 0.25f).toInt()
-        val searchBottom = (height * 0.90f).toInt()
+        val searchTop = (height * 0.32f).toInt()
+        val searchBottom = (height * 0.74f).toInt()
 
         if (width < 100 || height < 100) return null
 
