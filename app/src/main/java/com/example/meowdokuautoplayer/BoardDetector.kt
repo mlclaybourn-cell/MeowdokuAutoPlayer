@@ -180,23 +180,23 @@ object BoardDetector {
             isColored(x, bestRow)
         }
 
-        val rows = countRuns(top, bottom) { y ->
-            isColored(bestColumn, y)
-        }
+fun detect(bitmap: Bitmap): Detection? {
+    val width = bitmap.width
+    val height = bitmap.height
 
-        if (rows !in 2..15 || columns !in 2..15) {
-            return null
-        }
+    if (width < 100 || height < 100) return null
 
-        if (rows != columns) return null
+    val left = (width * 0.282f).toInt()
+    val right = (width * 0.718f).toInt()
+    val top = (height * 0.323f).toInt()
+    val bottom = (height * 0.697f).toInt()
 
-        return Detection(
-            left,
-            top,
-            right,
-            bottom,
-            rows,
-            columns
-        )
-    }
+    return Detection(
+        left = left,
+        top = top,
+        right = right,
+        bottom = bottom,
+        rows = 0,
+        columns = 0
+    )
 }
