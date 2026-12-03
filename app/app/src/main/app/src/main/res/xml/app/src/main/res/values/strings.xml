@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Meowdoku Auto-Player</string>
+    <string name="accessibility_description">Allows the app to tap the Meowdoku board when you press Play.</string>
+</resources>
