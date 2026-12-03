@@ -2,6 +2,7 @@
 package com.example.meowdokuautoplayer
 
 import android.graphics.Bitmap
+import android.graphics.Color
 import kotlin.math.max
 
 object BoardDetector {
@@ -22,41 +23,24 @@ object BoardDetector {
 
         if (width < 100 || height < 100) return null
 
+        val hsv = FloatArray(3)
+
         fun isColored(x: Int, y: Int): Boolean {
-            val pixel = bitmap.getPixel(x, y)
+            Color.colorToHSV(bitmap.getPixel(x, y), hsv)
 
-            val r = android.graphics.Color.red(pixel)
-            val g = android.graphics.Color.green(pixel)
-            val b = android.graphics.Color.blue(pixel)
-
-            val darkest = minOf(r, g, b)
-            val brightest = maxOf(r, g, b)
-
-            return darkest < 225 || brightest - darkest > 15
+            return hsv[1] > 0.10f && hsv[2] > 0.30f
         }
 
         val rowScores = IntArray(height)
-
-        for (y in 0 until height step 2) {
-            var count = 0
-
-            for (x in 0 until width step 2) {
-                if (isColored(x, y)) count++
-            }
-
-            rowScores[y] = count
-        }
-
         val columnScores = IntArray(width)
 
-        for (x in 0 until width step 2) {
-            var count = 0
-
-            for (y in 0 until height step 2) {
-                if (isColored(x, y)) count++
+        for (y in 0 until height) {
+            for (x in 0 until width) {
+                if (isColored(x, y)) {
+                    rowScores[y]++
+                    columnScores[x]++
+                }
             }
-
-            columnScores[x] = count
         }
 
         fun findBand(
@@ -73,20 +57,13 @@ object BoardDetector {
             var lastActive = -1
 
             for (i in scores.indices) {
-
                 if (scores[i] >= threshold) {
-
-                    if (start == -1) {
-                        start = i
-                    }
-
+                    if (start == -1) start = i
                     lastActive = i
-
                 } else if (
                     start != -1 &&
                     i - lastActive > maxGap
                 ) {
-
                     val length = lastActive - start
 
                     if (length > bestLength) {
@@ -109,36 +86,44 @@ object BoardDetector {
                 }
             }
 
-            return if (bestStart >= 0 && bestEnd > bestStart) {
+            return if (
+                bestStart >= 0 &&
+                bestEnd > bestStart
+            ) {
                 Pair(bestStart, bestEnd)
             } else {
                 null
             }
         }
 
-        val horizontalBand = findBand(
+        val horizontal = findBand(
             rowScores,
-            width / 4,
-            max(3, height / 100)
+            max(10, width / 12),
+            max(8, height / 80)
         ) ?: return null
 
-        val verticalBand = findBand(
+        val vertical = findBand(
             columnScores,
-            height / 4,
-            max(3, width / 100)
+            max(10, height / 12),
+            max(8, width / 80)
         ) ?: return null
 
-        val left = verticalBand.first
-        val right = verticalBand.second
-        val top = horizontalBand.first
-        val bottom = horizontalBand.second
+        val left = vertical.first
+        val right = vertical.second
+        val top = horizontal.first
+        val bottom = horizontal.second
 
-        val boardWidth = right - left
-        val boardHeight = bottom - top
-
-        if (boardWidth < 100 || boardHeight < 100) {
+        if (right - left < 100 || bottom - top < 100) {
             return null
         }
+
+        val bestRow = (top..bottom).maxByOrNull {
+            rowScores[it]
+        } ?: return null
+
+        val bestColumn = (left..right).maxByOrNull {
+            columnScores[it]
+        } ?: return null
 
         fun countRuns(
             start: Int,
@@ -148,24 +133,18 @@ object BoardDetector {
 
             var runs = 0
             var inside = false
-            val minimumRun = max(3, (end - start) / 40)
-
             var runLength = 0
+            val minimumRun = max(8, (end - start) / 50)
 
             for (i in start..end) {
-
                 if (active(i)) {
                     if (!inside) {
                         inside = true
                         runLength = 0
                     }
-
                     runLength++
-
                 } else if (inside) {
-
                     if (runLength >= minimumRun) runs++
-
                     inside = false
                 }
             }
@@ -177,35 +156,27 @@ object BoardDetector {
             return runs
         }
 
-        val bestRow = (top..bottom).maxByOrNull {
-            rowScores[it]
-        } ?: return null
-
-        val bestColumn = (left..right).maxByOrNull {
-            columnScores[it]
-        } ?: return null
-
-        val horizontalCells = countRuns(left, right) { x ->
+        val columns = countRuns(left, right) { x ->
             isColored(x, bestRow)
         }
 
-        val verticalCells = countRuns(top, bottom) { y ->
+        val rows = countRuns(top, bottom) { y ->
             isColored(bestColumn, y)
         }
 
-        if (horizontalCells !in 2..15) return null
-        if (verticalCells !in 2..15) return null
+        if (rows !in 2..15 || columns !in 2..15) {
+            return null
+        }
 
-        if (horizontalCells != verticalCells) return null
+        if (rows != columns) return null
 
         return Detection(
             left,
             top,
             right,
             bottom,
-            verticalCells,
-            horizontalCells
+            rows,
+            columns
         )
     }
 }
-
