@@ -127,22 +127,11 @@ object BoardDetector {
             }
         }
 
-        val horizontal = findBand(
-            rowScores,
-            max(10, width / 12),
-            max(8, height / 80)
-        ) ?: return null
 
-        val vertical = findBand(
-            columnScores,
-            max(10, height / 12),
-            max(8, width / 80)
-        ) ?: return null
-
-        val left = vertical.first
-        val right = vertical.second
-        val top = horizontal.first
-        val bottom = horizontal.second
+        val left = (width * 0.282f).toInt()
+        val right = (width * 0.718f).toInt()
+        val top = (height * 0.323f).toInt()
+        val bottom = (height * 0.697f).toInt()
 
         if (right - left < 100 || bottom - top < 100) {
             return null
