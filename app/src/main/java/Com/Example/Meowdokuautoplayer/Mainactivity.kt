@@ -270,7 +270,9 @@ class MainActivity : Activity() {
             }
         })
 
-        setContentView(layout)
+        val scrollView = android.widget.ScrollView(this)
+scrollView.addView(layout)
+setContentView(scrollView)
     }
 
     @Deprecated("Deprecated in Android, but retained for compatibility")
