@@ -67,55 +67,7 @@ class MainActivity : Activity() {
             }
         })
         
-        val capturePreview = ImageView(this).apply {
-            adjustViewBounds = true
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                500
-            )
-        }
-
-        layout.addView(Button(this).apply {
-            text = "Preview captured screen"
-
-            setOnClickListener {
-                val frame = ScreenCaptureService.latestFrame
-
-                if (frame == null) {
-                    Toast.makeText(
-                        this@MainActivity,
-                        "No screenshot received yet. Wait a few seconds.",
-                        Toast.LENGTH_LONG
-                    ).show()
-                } else {
-                    capturePreview.setImageBitmap(
-                        frame.copy(
-                            android.graphics.Bitmap.Config.ARGB_8888,
-                            false
-                        )
-                    )
-                }
-            }
-        })
-
-        layout.addView(capturePreview)
         
-        
-        layout.addView(Button(this).apply {
-            text = "Stop capture"
-
-            setOnClickListener {
-                val stopIntent = Intent(
-                    this@MainActivity,
-                    ScreenCaptureService::class.java
-                )
-
-                stopIntent.action = ScreenCaptureService.ACTION_STOP
-                startService(stopIntent)
-            }
-        })
-
         val capturePreview = ImageView(this).apply {
             adjustViewBounds = true
             scaleType = ImageView.ScaleType.FIT_CENTER
