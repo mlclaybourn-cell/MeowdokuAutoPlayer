@@ -15,6 +15,8 @@ import android.widget.Toast
 import android.os.Build
 import android.widget.ImageView
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
 
 class MainActivity : Activity() {
 
@@ -157,7 +159,7 @@ layout.addView(Button(this).apply {
         Thread {
             val diagnostic = BoardDetector.diagnose(frame)
 val result = BoardDetector.detect(frame)
-            frame.recycle()
+        
 
             runOnUiThread {
                 if (result == null) {
@@ -170,6 +172,29 @@ val result = BoardDetector.detect(frame)
                         "Detected ${result.rows} x ${result.columns} board\n" +
                         "Left: ${result.left}, Top: ${result.top}\n" +
                         "Right: ${result.right}, Bottom: ${result.bottom}"
+                    val overlay = frame.copy(
+    Bitmap.Config.ARGB_8888,
+    true
+)
+
+val canvas = Canvas(overlay)
+
+val paint = Paint().apply {
+    color = android.graphics.Color.RED
+    style = Paint.Style.STROKE
+    strokeWidth = 8f
+}
+
+canvas.drawRect(
+    result.left.toFloat(),
+    result.top.toFloat(),
+    result.right.toFloat(),
+    result.bottom.toFloat(),
+    paint
+)
+
+capturePreview.setImageBitmap(overlay)
+frame.recycle()
 
                 }
             }
