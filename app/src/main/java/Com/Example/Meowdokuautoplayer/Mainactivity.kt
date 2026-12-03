@@ -41,19 +41,33 @@ class MainActivity : Activity() {
         })
 
         layout.addView(TextView(this).apply {
-            text = "Enter the board position and solution."
+            text = "Enter the board information to solve."
         })
 
         val boardX = addField("Board left X coordinate", "100")
         val boardY = addField("Board top Y coordinate", "400")
         val cellSize = addField("Cell size in pixels", "60")
+        val boardSize = addField("Board size (2 to 15)", "9")
 
-        val boardSize = addField("Board size (example: 9 or 10)", "9")
-
-        val columns = addField(
-            "Solution columns (one number per row)",
-            "1,2,3,4,5,6,7,8,9"
+        val regions = addField(
+            "Region IDs, row by row, comma separated",
+            ""
         )
+
+        val fixedColumns = addField(
+            "Fixed cat columns (0 means empty row)",
+            ""
+        )
+
+        layout.addView(TextView(this).apply {
+            text = "Enter one region number per square. " +
+                "Use exactly N different region numbers for an N x N board."
+        })
+
+        layout.addView(TextView(this).apply {
+            text = "Fixed columns: enter one number per row. " +
+                "Use 0 for rows without a cat."
+        })
 
         layout.addView(Button(this).apply {
             text = "Enable tapping permission"
@@ -66,11 +80,10 @@ class MainActivity : Activity() {
         })
 
         layout.addView(Button(this).apply {
-            text = "Play solution"
+            text = "Solve and play"
 
             setOnClickListener {
                 val count = boardSize.text.toString().toIntOrNull()
-                val solution = columns.text.toString()
 
                 if (count == null || count !in 2..15) {
                     Toast.makeText(
@@ -81,16 +94,67 @@ class MainActivity : Activity() {
                     return@setOnClickListener
                 }
 
-                val values = solution.split(",")
-                    .mapNotNull { it.trim().toIntOrNull() }
+                val regionValues = regions.text.toString()
+                    .split(",")
+                    .map { it.trim().toIntOrNull() }
 
-                if (values.size != count ||
-                    values.any { it !in 1..count } ||
-                    values.distinct().size != count
+                if (regionValues.size != count * count ||
+                    regionValues.any { it == null }
                 ) {
                     Toast.makeText(
                         this@MainActivity,
-                        "Enter exactly $count unique column numbers from 1 to $count.",
+                        "Enter exactly ${count * count} region numbers.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    return@setOnClickListener
+                }
+
+                val regionIds = regionValues.map { it!! }.distinct()
+
+                if (regionIds.size != count) {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "Use exactly $count different region IDs.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    return@setOnClickListener
+                }
+
+                val regionGrid = Array(count) { row ->
+                    IntArray(count) { column ->
+                        regionValues[row * count + column]!!
+                    }
+                }
+
+                val fixedValues = fixedColumns.text.toString()
+                    .split(",")
+                    .map { it.trim().toIntOrNull() }
+
+                if (fixedValues.size != count ||
+                    fixedValues.any {
+                        it == null || it !in 0..count
+                    }
+                ) {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "Enter $count fixed columns. Use 0 for empty rows.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    return@setOnClickListener
+                }
+
+                val fixed = fixedValues.map { it!! }
+
+                val solution = PuzzleSolver.solve(
+                    count,
+                    regionGrid,
+                    fixed
+                )
+
+                if (solution == null) {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "No valid solution found.",
                         Toast.LENGTH_LONG
                     ).show()
                     return@setOnClickListener
@@ -118,14 +182,17 @@ class MainActivity : Activity() {
                     cellSize.text.toString().toFloatOrNull() ?: 60f
                 )
 
-                intent.putExtra("columns", solution)
+                intent.putExtra(
+                    "columns",
+                    solution.joinToString(",")
+                )
 
                 sendBroadcast(intent)
 
                 Toast.makeText(
                     this@MainActivity,
-                    "Play command sent",
-                    Toast.LENGTH_SHORT
+                    "Solution found: ${solution.joinToString(", ")}",
+                    Toast.LENGTH_LONG
                 ).show()
             }
         })
