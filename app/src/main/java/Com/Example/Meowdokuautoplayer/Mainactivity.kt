@@ -67,6 +67,26 @@ class MainActivity : Activity() {
             }
         })
         
+        layout.addView(Button(this).apply {
+            text = "STOP SCREEN SHARING"
+
+            setOnClickListener {
+                val stopIntent = Intent(
+                    this@MainActivity,
+                    ScreenCaptureService::class.java
+                )
+
+                stopIntent.action = ScreenCaptureService.ACTION_STOP
+                startService(stopIntent)
+
+                Toast.makeText(
+                    this@MainActivity,
+                    "Screen capture stopped.",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        })
+        
         
         val capturePreview = ImageView(this).apply {
             adjustViewBounds = true
