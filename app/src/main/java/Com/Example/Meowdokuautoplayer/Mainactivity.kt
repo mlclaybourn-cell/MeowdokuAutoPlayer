@@ -4,14 +4,21 @@ package com.example.meowdokuautoplayer
 import android.app.Activity
 import android.os.Bundle
 import android.content.Intent
+import android.content.Context
+import android.media.projection.MediaProjectionManager
 import android.provider.Settings
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import android.os.Build
 
 class MainActivity : Activity() {
+
+    companion object {
+        private const val CAPTURE_REQUEST = 1001
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -38,6 +45,39 @@ class MainActivity : Activity() {
         layout.addView(TextView(this).apply {
             text = "Meowdoku Auto-Player"
             textSize = 24f
+        })
+
+        layout.addView(TextView(this).apply {
+            text = "Screen capture"
+        })
+
+        layout.addView(Button(this).apply {
+            text = "Capture screen"
+
+            setOnClickListener {
+                val manager = getSystemService(
+                    Context.MEDIA_PROJECTION_SERVICE
+                ) as MediaProjectionManager
+
+                startActivityForResult(
+                    manager.createScreenCaptureIntent(),
+                    CAPTURE_REQUEST
+                )
+            }
+        })
+
+        layout.addView(Button(this).apply {
+            text = "Stop capture"
+
+            setOnClickListener {
+                val stopIntent = Intent(
+                    this@MainActivity,
+                    ScreenCaptureService::class.java
+                )
+
+                stopIntent.action = ScreenCaptureService.ACTION_STOP
+                startService(stopIntent)
+            }
         })
 
         layout.addView(TextView(this).apply {
@@ -208,5 +248,53 @@ class MainActivity : Activity() {
         })
 
         setContentView(layout)
+    }
+
+    @Deprecated("Deprecated in Android, but retained for compatibility")
+    override fun onActivityResult(
+        requestCode: Int,
+        resultCode: Int,
+        data: Intent?
+    ) {
+        super.onActivityResult(requestCode, resultCode, data)
+
+        if (requestCode == CAPTURE_REQUEST) {
+            if (resultCode == RESULT_OK && data != null) {
+
+                val serviceIntent = Intent(
+                    this,
+                    ScreenCaptureService::class.java
+                )
+
+                serviceIntent.action = ScreenCaptureService.ACTION_START
+                serviceIntent.putExtra(
+                    ScreenCaptureService.EXTRA_RESULT_CODE,
+                    resultCode
+                )
+                serviceIntent.putExtra(
+                    ScreenCaptureService.EXTRA_DATA,
+                    data
+                )
+
+                if (Build.VERSION.SDK_INT >= 26) {
+                    startForegroundService(serviceIntent)
+                } else {
+                    startService(serviceIntent)
+                }
+
+                Toast.makeText(
+                    this,
+                    "Screen capture permission granted.",
+                    Toast.LENGTH_LONG
+                ).show()
+
+            } else {
+                Toast.makeText(
+                    this,
+                    "Screen capture was cancelled.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
     }
 }
