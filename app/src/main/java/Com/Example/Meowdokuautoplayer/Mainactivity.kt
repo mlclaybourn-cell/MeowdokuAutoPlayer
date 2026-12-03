@@ -14,6 +14,7 @@ import android.widget.TextView
 import android.widget.Toast
 import android.os.Build
 import android.widget.ImageView
+import android.graphics.Bitmap
 
 class MainActivity : Activity() {
 
@@ -131,6 +132,49 @@ class MainActivity : Activity() {
         val boardY = addField("Board top Y coordinate", "400")
         val cellSize = addField("Cell size in pixels", "60")
         val boardSize = addField("Board size (2 to 15)", "9")
+        val detectionStatus = TextView(this).apply {
+    text = "Board not detected yet."
+}
+layout.addView(detectionStatus)
+
+layout.addView(Button(this).apply {
+    text = "DETECT BOARD"
+
+    setOnClickListener {
+        val frame = ScreenCaptureService.latestFrame?.copy(
+            Bitmap.Config.ARGB_8888,
+            false
+        )
+
+        if (frame == null) {
+            detectionStatus.text =
+                "No screenshot. Start screen capture first."
+            return@setOnClickListener
+        }
+
+        detectionStatus.text = "Analyzing screen..."
+
+        Thread {
+            val result = BoardDetector.detect(frame)
+            frame.recycle()
+
+            runOnUiThread {
+                if (result == null) {
+                    detectionStatus.text =
+                        "Board not found. Make sure the puzzle is visible."
+                } else {
+                    boardSize.setText(result.rows.toString())
+
+                    detectionStatus.text =
+                        "Detected ${result.rows} x ${result.columns} board\n" +
+                        "Left: ${result.left}, Top: ${result.top}\n" +
+                        "Right: ${result.right}, Bottom: ${result.bottom}"
+
+                }
+            }
+        }.start()
+    }
+})
 
         val regions = addField(
             "Region IDs, row by row, comma separated",
