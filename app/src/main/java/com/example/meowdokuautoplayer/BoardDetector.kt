@@ -15,6 +15,34 @@ object BoardDetector {
         val rows: Int,
         val columns: Int
     )
+    fun diagnose(bitmap: Bitmap): String {
+    val hsv = FloatArray(3)
+    var coloredPixels = 0
+    var brightestRow = 0
+    var brightestColumn = 0
+    val rowCounts = IntArray(bitmap.height)
+    val columnCounts = IntArray(bitmap.width)
+
+    for (y in 0 until bitmap.height step 2) {
+        for (x in 0 until bitmap.width step 2) {
+            Color.colorToHSV(bitmap.getPixel(x, y), hsv)
+
+            if (hsv[1] > 0.10f && hsv[2] > 0.30f) {
+                coloredPixels++
+                rowCounts[y]++
+                columnCounts[x]++
+            }
+        }
+    }
+
+    brightestRow = rowCounts.maxOrNull() ?: 0
+    brightestColumn = columnCounts.maxOrNull() ?: 0
+
+    return "Screenshot: ${bitmap.width} x ${bitmap.height}\n" +
+        "Colored pixels sampled: $coloredPixels\n" +
+        "Strongest row: $brightestRow\n" +
+        "Strongest column: $brightestColumn"
+    }
 
     fun detect(bitmap: Bitmap): Detection? {
 
