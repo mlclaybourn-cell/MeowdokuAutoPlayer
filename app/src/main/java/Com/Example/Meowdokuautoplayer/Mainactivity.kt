@@ -155,13 +155,14 @@ layout.addView(Button(this).apply {
         detectionStatus.text = "Analyzing screen..."
 
         Thread {
-            val result = BoardDetector.detect(frame)
+            val diagnostic = BoardDetector.diagnose(frame)
+val result = BoardDetector.detect(frame)
             frame.recycle()
 
             runOnUiThread {
                 if (result == null) {
                     detectionStatus.text =
-                        "Board not found. Make sure the puzzle is visible."
+                        "Board not found.\n$diagnostic"
                 } else {
                     boardSize.setText(result.rows.toString())
 
